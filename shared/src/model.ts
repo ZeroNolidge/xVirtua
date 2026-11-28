@@ -1,3 +1,4 @@
+import type { ReminderSettings, UserReminders } from './reminders.js';
 import type { FillerLevel, FillerStats, FillerTrend } from './fillers.js';
 /** Firestore document shapes. See PLAN.md §2. */
 
@@ -68,6 +69,8 @@ export interface Program {
   liveVoiceTags?: Partial<Record<LiveVoice, 'male' | 'female' | 'neutral'>>;
   /** Captions (the live transcript) on by default during conversations. Unset: off. */
   captionsDefault?: boolean;
+  /** Practice reminders for residents (push). Unset: the defaults. */
+  reminders?: ReminderSettings;
   /** Test: show the patient as a lip-synced video avatar (Simli). Unset: off. */
   avatarOn?: boolean;
   /** Simli face ids by the patient's pronouns. */
@@ -92,6 +95,8 @@ export interface UserDoc {
   nameChosen?: boolean;
   /** A name faculty gave on the invite, offered when they choose theirs. */
   suggestedName?: string | null;
+  /** Practice reminders on this person's phones (server-written). */
+  reminders?: UserReminders;
   createdAt: string;
 }
 

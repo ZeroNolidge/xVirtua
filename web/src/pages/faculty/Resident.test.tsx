@@ -9,6 +9,7 @@ vi.mock('../../lib/auth', () => ({
 vi.mock('../../lib/scenarios', () => ({ useScenarioList: () => [] }));
 vi.mock('../../lib/patientProgress', () => ({ usePatientProgress: () => ({}) }));
 const dashboards: { uid: string; programId?: string }[] = [];
+vi.mock('../../components/RemindersCard', () => ({ RemindersCard: () => null }));
 vi.mock('../../components/ProgressDashboard', () => ({
   ProgressDashboard: (p: { uid: string; programId?: string }) => {
     dashboards.push(p);

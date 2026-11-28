@@ -12,6 +12,7 @@ import {
 import { RATING_LABEL, RETENTION_NOTICE } from '@plainspeak/shared';
 import { db } from '../lib/firebase';
 import { useAuth } from '../lib/auth';
+import { RemindersCard } from '../components/RemindersCard';
 import { ProgressDashboard } from '../components/ProgressDashboard';
 import { PatientBadge } from '../components/PatientBadge';
 import { usePatientProgress } from '../lib/patientProgress';
@@ -105,6 +106,7 @@ export function Progress() {
         )}
         <p className="muted small retention-note">{RETENTION_NOTICE}</p>
       </div>
+      {claims?.role === 'resident' && <RemindersCard userDoc={userDoc} />}
       <div className="card">
         <h2>Account</h2>
         <p>

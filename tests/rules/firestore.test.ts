@@ -118,6 +118,12 @@ describe('programs', () => {
     await assertFails(updateDoc(ref, { patientModel: 'gpt-x' }));
     await assertFails(updateDoc(ref, { scoringWeights: { jargon: 1 } }));
     await assertFails(updateDoc(ref, { currentRubricVersion: 'hacked' }));
+    // Practice reminders: whole days, off (0) up to two months.
+    await assertSucceeds(updateDoc(ref, { reminders: { afterDays: 7, repeatDays: 7 } }));
+    await assertSucceeds(updateDoc(ref, { reminders: { afterDays: 0, repeatDays: 7 } }));
+    await assertFails(updateDoc(ref, { reminders: { afterDays: 7, repeatDays: 0 } }));
+    await assertFails(updateDoc(ref, { reminders: { afterDays: 99, repeatDays: 7 } }));
+    await assertFails(updateDoc(ref, { reminders: { afterDays: 7, repeatDays: 7, x: 1 } }));
   });
 
   it('residents and other-program faculty cannot update', async () => {

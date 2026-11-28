@@ -91,6 +91,8 @@ jobs:
           echo "::warning::App Check could not be set up, so it stays off for this deploy. The deploy account needs the 'reCAPTCHA Enterprise Admin' and 'Firebase App Check Admin' roles (IAM → plainspeak-deployer)."
 
       - name: Build web app with this project's config
+        env:
+          FCM_VAPID_KEY: ${{ vars.FCM_VAPID_KEY }}
         run: |
           node scripts/write-web-env.mjs
           npm run build -w web

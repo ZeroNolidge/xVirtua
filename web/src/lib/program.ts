@@ -1,3 +1,4 @@
+import { DEFAULT_REMINDERS, type ReminderSettings } from '@plainspeak/shared';
 import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
@@ -26,4 +27,24 @@ export function useProgramName(programId: string | undefined): string {
     };
   }, [programId]);
   return name;
+}
+
+/** The program's practice-reminder cadence (the defaults until it loads or when unset). */
+export function useReminderSettings(programId: string | undefined): ReminderSettings {
+  const [settings, setSettings] = useState<ReminderSettings>(DEFAULT_REMINDERS);
+  useEffect(() => {
+    if (!programId) return;
+    let live = true;
+    Promise.resolve()
+      .then(() => getDoc(doc(db, 'programs', programId)))
+      .then((s) => {
+        const r = s.get('reminders') as Partial<ReminderSettings> | undefined;
+        if (live && r) setSettings({ ...DEFAULT_REMINDERS, ...r });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [programId]);
+  return settings;
 }

@@ -11,6 +11,7 @@ interface Person {
   displayName?: string;
   email: string;
   role: string;
+  reminders?: { on?: boolean };
 }
 interface SessionLite {
   id: string;
@@ -33,6 +34,8 @@ export interface ResidentSummary {
   lastActive: Date | null;
   /** The band of their latest scored conversation (in the range). */
   latestBand: string | null;
+  /** They turned practice reminders on (on at least one phone). */
+  reminders: boolean;
 }
 
 type Range = 'all' | '30' | '7' | 'from';
@@ -110,6 +113,7 @@ export function summarize(
         ),
         lastActive: mine[0]?.startedAt?.toDate() ?? null,
         latestBand: scored?.feedbackBand ?? null,
+        reminders: p.reminders?.on === true,
       };
     })
     .sort(
@@ -256,6 +260,7 @@ export function Residents() {
                     <td>
                       {when(r.lastActive)}
                       {r.latestBand && <div className="small muted">{r.latestBand}</div>}
+                      {r.reminders && <div className="small muted">reminders on</div>}
                     </td>
                   </tr>
                 );
