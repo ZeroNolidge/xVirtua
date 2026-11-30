@@ -281,7 +281,7 @@ describe('GPT-Live conversation', () => {
     // The whole line goes out at once.
     await vi.waitFor(() =>
       expect(said.slice(1)).toEqual([
-        ['del_1', '[worried, quiet] Will I lose my license? I drive a truck.'],
+        ['del_1', '[worried, softer] Will I lose my license? I drive a truck.'],
       ]),
     );
     expect(screen.queryByText(/Will I lose my license/)).toBeNull();
