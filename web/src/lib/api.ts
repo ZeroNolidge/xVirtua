@@ -32,6 +32,10 @@ export const api = {
     { voices: { id: string; name: string; description: string }[] }
   >(functions, 'listTtsVoices'),
   ttsSample: httpsCallable<{ voice: string }, { mp3: string }>(functions, 'ttsSample'),
+  setReminders: httpsCallable<{ on: boolean; token?: string }, { on: boolean; phones: number }>(
+    functions,
+    'setReminders',
+  ),
   setScenarioVoice: httpsCallable<
     { scenarioId: string; voice: LiveVoice | null },
     { scenarioId: string; voice: LiveVoice | null }

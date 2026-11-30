@@ -13,6 +13,8 @@ import {
   type CallableResponse,
 } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { getMessaging } from 'firebase-admin/messaging';
+import * as reminders from './reminders.js';
 import {
   RUBRIC_VERSION,
   CONSENT_VERSION,
@@ -357,6 +359,39 @@ export const retentionSweep = onSchedule(
   async () => {
     const r = await retention.retentionSweep(db(), audioStore());
     console.log('retention sweep', r);
+  },
+);
+
+/** Residents: practice reminders on or off for this phone. */
+export const setReminders = callable({}, (req) =>
+  reminders.setReminders(db(), callerOf(req), req.data),
+);
+
+/** Daily, late morning: a push to residents who have been away a while. */
+export const practiceReminders = onSchedule(
+  { schedule: 'every day 10:40', timeZone: DEFAULT_TIMEZONE, timeoutSeconds: 540 },
+  async () => {
+    const r = await reminders.sendPracticeReminders(db(), async (tokens, m) => {
+      const res = await getMessaging().sendEachForMulticast({
+        tokens,
+        notification: { title: m.title, body: m.body },
+        webpush: {
+          notification: { icon: '/icon-192.png', badge: '/icon-192.png' },
+          fcmOptions: { link: m.link },
+        },
+        data: { link: m.link },
+      });
+      const invalid = res.responses.flatMap((x, i) =>
+        !x.success &&
+        /registration-token-not-registered|invalid-argument|invalid-registration-token/.test(
+          x.error?.code ?? '',
+        )
+          ? [tokens[i]!]
+          : [],
+      );
+      return { invalid };
+    });
+    console.log('practice reminders', r);
   },
 );
 

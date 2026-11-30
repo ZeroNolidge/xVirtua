@@ -12,6 +12,16 @@ vi.mock('../lib/auth', () => ({
 }));
 vi.mock('../lib/scenarios', () => ({ useScenarioList: () => [] }));
 vi.mock('../lib/patientProgress', () => ({ usePatientProgress: () => ({}) }));
+let lastPracticeDaysAgo: number | null = null;
+vi.mock('./Progress', () => ({
+  useHistory: () =>
+    lastPracticeDaysAgo === null
+      ? []
+      : [{ id: 'a', startedAt: { toMillis: () => Date.now() - lastPracticeDaysAgo! * 864e5 } }],
+}));
+vi.mock('../lib/program', () => ({
+  useReminderSettings: () => ({ afterDays: 7, repeatDays: 7 }),
+}));
 
 const { Home } = await import('./Home');
 
@@ -37,5 +47,26 @@ describe('Home greeting', () => {
   });
   it('no name yet', () => {
     expect(greeting(undefined)).toBe('Ready to practice?');
+  });
+});
+
+describe('Practice tab nudge', () => {
+  it('says how long it has been once the resident has been away as long as the program’s reminder cadence', () => {
+    lastPracticeDaysAgo = 9;
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('9 days since your last conversation');
+  });
+  it('nothing when they practised recently', () => {
+    lastPracticeDaysAgo = 2;
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

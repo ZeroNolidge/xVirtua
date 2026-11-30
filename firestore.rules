@@ -47,7 +47,11 @@ service cloud.firestore {
                         'transcriptRetentionMonths', 'scoringWeights', 'patientModel',
                         'voiceMode', 'liveVoice', 'liveVoices', 'liveBrain',
                         'liveVoiceTags', 'captionsDefault', 'avatarOn', 'avatarFaces',
-                        'avatarMoodFaces'])
+                        'avatarMoodFaces', 'reminders'])
+        && (!('reminders' in request.resource.data)
+            || (request.resource.data.reminders.keys().hasOnly(['afterDays', 'repeatDays'])
+                && intIn(request.resource.data.reminders.afterDays, 0, 60)
+                && intIn(request.resource.data.reminders.repeatDays, 1, 60)))
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import {
+  DEFAULT_REMINDERS,
+  MAX_REMINDER_DAYS,
   LIVE_VOICES,
   VIDEO_CHARACTERS,
   type LiveVoice,
@@ -68,6 +70,51 @@ export function Settings() {
           <option value="live">GPT-Live (test: talks and listens at once)</option>
         </select>
       </label>
+      <fieldset className="field">
+        <legend>Practice reminders (push to residents who turned them on)</legend>
+        <label className="field">
+          <span>Remind after this many days without a conversation (0 turns reminders off)</span>
+          <input
+            type="number"
+            min={0}
+            max={MAX_REMINDER_DAYS}
+            value={program.reminders?.afterDays ?? DEFAULT_REMINDERS.afterDays}
+            onChange={(e) =>
+              void save({
+                reminders: {
+                  ...DEFAULT_REMINDERS,
+                  ...program.reminders,
+                  afterDays: Math.max(
+                    0,
+                    Math.min(MAX_REMINDER_DAYS, Math.round(+e.target.value || 0)),
+                  ),
+                },
+              })
+            }
+          />
+        </label>
+        <label className="field">
+          <span>Then again every this many days</span>
+          <input
+            type="number"
+            min={1}
+            max={MAX_REMINDER_DAYS}
+            value={program.reminders?.repeatDays ?? DEFAULT_REMINDERS.repeatDays}
+            onChange={(e) =>
+              void save({
+                reminders: {
+                  ...DEFAULT_REMINDERS,
+                  ...program.reminders,
+                  repeatDays: Math.max(
+                    1,
+                    Math.min(MAX_REMINDER_DAYS, Math.round(+e.target.value || 1)),
+                  ),
+                },
+              })
+            }
+          />
+        </label>
+      </fieldset>
       <label className="check">
         <input
           type="checkbox"

@@ -34,6 +34,8 @@ const lines = {
 };
 // Optional: set by scripts/setup-app-check.sh.
 if (process.env.APPCHECK_SITE_KEY) lines.VITE_APPCHECK_SITE_KEY = process.env.APPCHECK_SITE_KEY;
+// Optional: the Web Push key (GitHub variable FCM_VAPID_KEY), for practice reminders.
+if (process.env.FCM_VAPID_KEY) lines.VITE_FCM_VAPID_KEY = process.env.FCM_VAPID_KEY;
 for (const [k, v] of Object.entries(lines)) if (!v) throw new Error(`Missing ${k} in sdkconfig`);
 writeFileSync(
   'web/.env.production.local',

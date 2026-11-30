@@ -12,6 +12,7 @@ vi.mock('../lib/auth', () => ({
   }),
 }));
 vi.mock('../components/ProgressDashboard', () => ({ ProgressDashboard: () => null }));
+vi.mock('../components/RemindersCard', () => ({ RemindersCard: () => null }));
 vi.mock('../lib/scenarios', () => ({ useScenarioList: () => [] }));
 vi.mock('../lib/patientProgress', () => ({ usePatientProgress: () => ({}) }));
 vi.mock('../lib/program', () => ({
