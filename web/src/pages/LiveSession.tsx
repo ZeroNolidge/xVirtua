@@ -27,7 +27,7 @@ import { AvatarStage } from '../components/AvatarStage';
 import { SoundQuiet } from '../components/SoundQuiet';
 import { GettingReady } from '../components/GettingReady';
 import { BluetoothNote } from '../components/BluetoothNote';
-import { openMic } from '../lib/micChoice';
+import { bluetoothMicPresent, openMic } from '../lib/micChoice';
 import { Transcript, type Bubble } from './Session';
 import { nonverbalLine } from '../lib/voiceRenderer';
 
@@ -73,6 +73,15 @@ const SETTLE_EMPTY_MS = 1500;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The resident's mic must stay loud this long while the patient talks before he is turned down. */
 const MIC_TALK_MS = 150;
+/**
+ * A Bluetooth headset's mic (the phone-call profile) picks up the patient's
+ * own voice and room noise, which read as the resident talking and turned
+ * the patient down over and over ("the volume keeps dropping"). With one in
+ * use, the mic has to sound like talking for longer, and the patient is only
+ * turned down a little.
+ */
+const BT_MIC_TALK_MS = 450;
+const BT_DUCK_LEVEL = 0.45;
 /** If no words from the resident arrive this long after turning the patient down, it wasn't them. */
 const DUCK_CONFIRM_MS = 1500;
 /**
@@ -209,6 +218,8 @@ export function LiveConversation({
   const muteTimer = useRef<number | null>(null);
   /** When the patient was turned down because the resident's mic got loud (0: not). */
   const duckedAt = useRef(0);
+  /** A Bluetooth headset's mic is in use (checked when the mic opens). */
+  const btMic = useRef(false);
   const inFlight = useRef<Promise<void>>(Promise.resolve());
   /** Saves still on their way to the server; End waits for them. */
   const saves = useRef<Promise<unknown>[]>([]);
@@ -477,8 +488,13 @@ export function LiveConversation({
       if (suspect.current.length && !audible && now - c.lastSoundAt > ECHO_WINDOW_MS)
         suspect.current = [];
       if (r?.cut != null) return;
-      if (!duckedAt.current && audible && c.micLoudFor() >= MIC_TALK_MS) {
+      if (
+        !duckedAt.current &&
+        audible &&
+        c.micLoudFor() >= (btMic.current ? BT_MIC_TALK_MS : MIC_TALK_MS)
+      ) {
         duckedAt.current = now;
+        c.duckLevel = btMic.current ? BT_DUCK_LEVEL : 0.08;
         c.duckPatient(true);
       } else if (duckedAt.current && now - duckedAt.current > DUCK_CONFIRM_MS) {
         duckedAt.current = 0;
@@ -744,7 +760,7 @@ export function LiveConversation({
         census.current.counts[type] = n;
         // Errors are kept too: a hushed one (a best-effort nudge) is otherwise never seen.
         if ((!KNOWN_EVENTS.has(type) || type === 'error') && n <= 2)
-          census.current.samples.push(JSON.stringify(ev).slice(0, 300));
+          census.current.samples.push(JSON.stringify(ev).slice(0, type === 'error' ? 900 : 300));
       },
       onError: (m) => {
         if (!mine()) return;
@@ -777,6 +793,7 @@ export function LiveConversation({
     let stream: MediaStream;
     try {
       stream = await openMic();
+      btMic.current = await bluetoothMicPresent().catch(() => false);
     } catch {
       rememberMicFailed();
       return fallBack(NO_MIC_NOTICE);

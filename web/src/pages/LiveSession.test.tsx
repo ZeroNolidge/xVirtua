@@ -46,6 +46,8 @@ let micsOpened = 0;
 let micsStopped = 0;
 let closes = 0;
 const ducked: boolean[] = [];
+const duckLevels: number[] = [];
+let bluetoothMic = false;
 let failConnect = false;
 const said: [string | null, string][] = [];
 const muted: boolean[] = [];
@@ -84,8 +86,10 @@ vi.mock('../lib/liveVoice', async (orig) => {
       micLoudFor() {
         return micLoudMs;
       }
+      duckLevel = 0.08;
       duckPatient(on: boolean) {
         ducked.push(on);
+        duckLevels.push(this.duckLevel);
       }
       mutePatient(m: boolean) {
         muted.push(m);
@@ -179,6 +183,8 @@ async function start(onFallback = vi.fn()) {
         micsOpened++;
         return { getTracks: () => [{ stop: () => micsStopped++ }] };
       },
+      enumerateDevices: async () =>
+        bluetoothMic ? [{ kind: 'audioinput', deviceId: 'bt1', label: 'Bluetooth headset' }] : [],
     },
   });
   Element.prototype.scrollIntoView = () => {};
@@ -213,6 +219,8 @@ beforeEach(() => {
   notes.length = 0;
   muted.length = 0;
   ducked.length = 0;
+  duckLevels.length = 0;
+  bluetoothMic = false;
   audible = false;
   meterOn = true;
   failConnect = false;
@@ -432,6 +440,21 @@ describe('GPT-Live conversation', () => {
     await sleep(1600);
     expect(ducked).toEqual([true, false]);
     expect(muted).toEqual([]);
+  });
+
+  it('with a Bluetooth headset, the mic has to sound like talking for longer, and Ray is only turned down a little', async () => {
+    bluetoothMic = true;
+    await start();
+    await act(async () => cb.onStarted());
+    audible = true;
+    await act(async () => cb.onSpoken('So, my ', 0));
+    micLoudMs = 200; // room noise or Ray's own voice through the headset mic
+    await sleep(120);
+    expect(ducked).toEqual([]);
+    micLoudMs = 500;
+    await sleep(120);
+    expect(ducked).toEqual([true]);
+    expect(duckLevels).toEqual([0.45]);
   });
 
   it('a “mm-hm” while Ray talks doesn’t cut him off', async () => {
