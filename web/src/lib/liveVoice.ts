@@ -348,12 +348,17 @@ export class LiveVoiceCall {
   }
 }
 
-/** "[worried, quiet] " so GPT-Live knows how to say the line. */
+/**
+ * "[worried, softer] " so GPT-Live knows how to say the line. A "quiet"
+ * delivery becomes a softer tone, not a lower volume: told "quiet", GPT-Live
+ * dropped its volume so far that anxious patients (Linda) faded in and out
+ * on a phone.
+ */
 export function toneNote(d: Delivery | undefined): string {
   if (!d) return '';
   const parts = [
     d.emotion !== 'neutral' ? d.emotion : '',
-    d.volume === 'quiet' ? 'quiet' : '',
+    d.volume === 'quiet' ? 'softer' : '',
     d.rate === 'slow' ? 'slow' : '',
   ].filter(Boolean);
   return parts.length ? `[${parts.join(', ')}] ` : '';
