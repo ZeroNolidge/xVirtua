@@ -305,10 +305,10 @@ export class PatientAvatar {
   }
 
   /** Almost silent while we check it's really the resident talking. */
-  duck(on: boolean) {
-    this.audio.volume = on ? 0.08 : 1;
-    // iPhones ignore volume: mute there instead.
-    if (on && this.audio.volume > 0.5) this.audio.muted = true;
+  duck(on: boolean, level = 0.08) {
+    this.audio.volume = on ? level : 1;
+    // iPhones ignore volume: mute there instead (only for a deep duck).
+    if (on && level < 0.5 && this.audio.volume > 0.5) this.audio.muted = true;
     if (!on) this.audio.muted = false;
   }
 

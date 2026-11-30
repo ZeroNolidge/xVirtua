@@ -61,9 +61,12 @@ export class LiveVoiceCall {
    * While the video avatar plays the patient's voice (in step with the face),
    * our own player stays silent and mute/duck go to the avatar.
    */
-  private output: { mute(on: boolean): void; duck(on: boolean): void } | null = null;
+  private output: { mute(on: boolean): void; duck(on: boolean, level?: number): void } | null =
+    null;
+  /** How far the patient is turned down while the resident talks (1 = not at all). */
+  duckLevel = 0.08;
   private mutedNow = false;
-  setOutput(o: { mute(on: boolean): void; duck(on: boolean): void } | null) {
+  setOutput(o: { mute(on: boolean): void; duck(on: boolean, level?: number): void } | null) {
     this.output = o;
     this.audioEl.muted = !!o || this.mutedNow;
     o?.mute(this.mutedNow);
@@ -225,14 +228,15 @@ export class LiveVoiceCall {
    * talking. iPhones ignore volume changes, so there it mutes instead.
    */
   duckPatient(on: boolean) {
-    if (this.output) return this.output.duck(on);
+    if (this.output) return this.output.duck(on, this.duckLevel);
     if (!on) {
       this.audioEl.volume = 1;
       this.audioEl.muted = false;
       return;
     }
-    this.audioEl.volume = 0.08;
-    if (this.audioEl.volume > 0.5) this.audioEl.muted = true;
+    this.audioEl.volume = this.duckLevel;
+    // iPhones ignore volume: mute there instead (only for a deep duck).
+    if (this.duckLevel < 0.5 && this.audioEl.volume > 0.5) this.audioEl.muted = true;
   }
 
   private send(ev: Record<string, unknown>) {
@@ -344,12 +348,17 @@ export class LiveVoiceCall {
   }
 }
 
-/** "[worried, quiet] " so GPT-Live knows how to say the line. */
+/**
+ * "[worried, softer] " so GPT-Live knows how to say the line. A "quiet"
+ * delivery becomes a softer tone, not a lower volume: told "quiet", GPT-Live
+ * dropped its volume so far that anxious patients (Linda) faded in and out
+ * on a phone.
+ */
 export function toneNote(d: Delivery | undefined): string {
   if (!d) return '';
   const parts = [
     d.emotion !== 'neutral' ? d.emotion : '',
-    d.volume === 'quiet' ? 'quiet' : '',
+    d.volume === 'quiet' ? 'softer' : '',
     d.rate === 'slow' ? 'slow' : '',
   ].filter(Boolean);
   return parts.length ? `[${parts.join(', ')}] ` : '';
