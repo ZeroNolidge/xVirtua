@@ -28,7 +28,8 @@ import { buildLivePersona } from '../patient/prompt.js';
  * from Microsoft's GPT-Live WebRTC guide. They're kept in this one file in
  * case the request shape turns out to differ.
  */
-export const LIVE_MODEL = process.env.LIVE_VOICE_MODEL ?? 'gpt-live-1';
+// GPT-Live 1.1 (confirmed on OpenAI's HIPAA endpoint list for the xScribe.ai org, Dec 2026).
+export const LIVE_MODEL = process.env.LIVE_VOICE_MODEL ?? 'gpt-live-1.1';
 export const LIVE_SESSIONS_URL = 'https://api.openai.com/v1/live/sessions';
 
 /** GPT-Live's own prompt: how to sound and when to ask us. The words come from Claude. */
