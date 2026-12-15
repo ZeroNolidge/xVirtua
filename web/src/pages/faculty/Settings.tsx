@@ -4,8 +4,9 @@ import {
   DEFAULT_REMINDERS,
   MAX_REMINDER_DAYS,
   LIVE_VOICES,
+  MAX_CUSTOM_VOICES,
   VIDEO_CHARACTERS,
-  type LiveVoice,
+  type CustomLiveVoice,
   type PatientModel,
   type Program,
   type VoiceGroup,
@@ -16,6 +17,7 @@ import { db } from '../../lib/firebase';
 import { useAuth } from '../../lib/auth';
 import { MODEL_LABELS } from '../../lib/models';
 import { VoiceSamples } from './VoiceSamples';
+import { api, friendlyError } from '../../lib/api';
 import { TAG_LABEL } from './voiceTags';
 
 const VOICE_GROUPS: [VoiceGroup, string][] = [
@@ -179,7 +181,7 @@ export function Settings() {
               value={program.liveVoices?.[group] ?? program.liveVoice ?? 'marin'}
               onChange={(e) =>
                 void save({
-                  liveVoices: { ...program.liveVoices, [group]: e.target.value as LiveVoice },
+                  liveVoices: { ...program.liveVoices, [group]: e.target.value },
                 })
               }
             >
@@ -189,10 +191,21 @@ export function Settings() {
                   {program.liveVoiceTags?.[v] ? ` (${TAG_LABEL[program.liveVoiceTags[v]!]})` : ''}
                 </option>
               ))}
+              {(program.customLiveVoices?.length ?? 0) > 0 && (
+                <optgroup label="Designed voices">
+                  {program.customLiveVoices!.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                      {v.tag ? ` (${TAG_LABEL[v.tag]})` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </label>
         ))}
       </fieldset>
+      <DesignedVoices voices={program.customLiveVoices ?? []} />
       <section aria-labelledby="voice-samples-h">
         <h3 id="voice-samples-h">Hear the GPT-Live voices</h3>
         <VoiceSamples
@@ -240,5 +253,131 @@ function FaceField({
       />
       {!ok && <span className="small error">That doesn’t look like a Simli face ID.</span>}
     </label>
+  );
+}
+
+/**
+ * Voices faculty designed in OpenAI's voice Playground (prompt-to-voice).
+ * Only the id and the description are kept here; the app sends the id when
+ * a conversation starts and repeats the description to the voice.
+ */
+function DesignedVoices({ voices }: { voices: CustomLiveVoice[] }) {
+  const [id, setId] = useState('');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [tag, setTag] = useState<'' | CustomLiveVoice['tag']>('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(next: CustomLiveVoice[]) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.setCustomLiveVoices({ voices: next });
+      setId('');
+      setName('');
+      setDescription('');
+      setTag('');
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <fieldset className="field">
+      <legend>Designed voices (made in OpenAI’s voice Playground)</legend>
+      <p className="muted small">
+        On platform.openai.com → Audio → Voices, describe a voice (accent, age, feminine or
+        masculine, pitch, pace, warmth; adults only, no real people) and save it. Paste its id
+        (voice_…) and the same description here. It then appears in the voice pickers.
+      </p>
+      {voices.length > 0 && (
+        <ul className="list">
+          {voices.map((v) => (
+            <li key={v.id}>
+              <strong>{v.name}</strong>
+              {v.tag ? ` (${TAG_LABEL[v.tag]})` : ''} <span className="muted small">{v.id}</span>
+              <div className="small muted">{v.description}</div>
+              <button
+                type="button"
+                className="btn btn-text btn-inline"
+                disabled={busy}
+                onClick={() => void save(voices.filter((x) => x.id !== v.id))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {voices.length < MAX_CUSTOM_VOICES && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save([
+              ...voices,
+              {
+                id: id.trim(),
+                name: name.trim(),
+                description: description.trim(),
+                ...(tag ? { tag } : {}),
+              },
+            ]);
+          }}
+        >
+          <label className="field">
+            <span>Voice id</span>
+            <input
+              value={id}
+              placeholder="voice_…"
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => setId(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Name (as faculty will see it)</span>
+            <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>The description you designed it with</span>
+            <textarea
+              rows={3}
+              maxLength={2000}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Sounds</span>
+            <select value={tag ?? ''} onChange={(e) => setTag(e.target.value as typeof tag)}>
+              <option value="">Not tagged</option>
+              <option value="male">{TAG_LABEL.male}</option>
+              <option value="female">{TAG_LABEL.female}</option>
+              <option value="neutral">{TAG_LABEL.neutral}</option>
+            </select>
+          </label>
+          <button
+            className="btn btn-secondary"
+            type="submit"
+            disabled={
+              busy ||
+              !/^voice_[A-Za-z0-9_-]{1,80}$/.test(id.trim()) ||
+              !name.trim() ||
+              description.trim().length < 10
+            }
+          >
+            Add voice
+          </button>
+        </form>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
   );
 }

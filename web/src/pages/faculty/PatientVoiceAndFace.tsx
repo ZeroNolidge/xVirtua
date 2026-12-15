@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { LIVE_VOICES, type LiveVoice, type Program, type ScenarioAvatar } from '@plainspeak/shared';
+import {
+  isCustomVoice,
+  LIVE_VOICES,
+  type CustomLiveVoice,
+  type LiveVoice,
+  type LiveVoiceChoice,
+  type Program,
+  type ScenarioAvatar,
+} from '@plainspeak/shared';
 import { api, friendlyError } from '../../lib/api';
 import { db, functions } from '../../lib/firebase';
 import { useAuth } from '../../lib/auth';
@@ -48,24 +56,27 @@ export function PatientVoiceAndFace({
 function LiveVoicePick({ summary }: { summary: ScenarioRow }) {
   const { claims } = useAuth();
   const [tags, setTags] = useState<Program['liveVoiceTags']>({});
-  const [chosen, setChosen] = useState<LiveVoice | ''>(summary.liveVoice ?? '');
+  const [designed, setDesigned] = useState<CustomLiveVoice[]>([]);
+  const [chosen, setChosen] = useState<LiveVoiceChoice | ''>(summary.liveVoice ?? '');
   const [busy, setBusy] = useState<'save' | 'play' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     if (!claims) return;
-    void getDoc(doc(db, 'programs', claims.programId)).then((s) =>
-      setTags((s.data() as Program | undefined)?.liveVoiceTags ?? {}),
-    );
+    void getDoc(doc(db, 'programs', claims.programId)).then((s) => {
+      const p = s.data() as Program | undefined;
+      setTags(p?.liveVoiceTags ?? {});
+      setDesigned(p?.customLiveVoices ?? []);
+    });
   }, [claims]);
   useEffect(() => () => audio.current?.pause(), []);
 
   async function choose(v: string) {
-    setChosen(v as LiveVoice | '');
+    setChosen(v);
     setBusy('save');
     setError(null);
     try {
-      await api.setScenarioVoice({ scenarioId: summary.id, voice: v ? (v as LiveVoice) : null });
+      await api.setScenarioVoice({ scenarioId: summary.id, voice: v || null });
     } catch (e) {
       setError(friendlyError(e));
     } finally {
@@ -74,7 +85,7 @@ function LiveVoicePick({ summary }: { summary: ScenarioRow }) {
   }
 
   async function play() {
-    if (!chosen) return;
+    if (!chosen || isCustomVoice(chosen)) return;
     setBusy('play');
     setError(null);
     audio.current?.pause();
@@ -82,7 +93,7 @@ function LiveVoicePick({ summary }: { summary: ScenarioRow }) {
     const a = new Audio();
     audio.current = a;
     try {
-      const { data } = await voiceSample({ voice: chosen });
+      const { data } = await voiceSample({ voice: chosen as LiveVoice });
       const bytes = Uint8Array.from(atob(data.wav), (ch) => ch.charCodeAt(0));
       a.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
       await a.play();
@@ -112,16 +123,32 @@ function LiveVoicePick({ summary }: { summary: ScenarioRow }) {
               {tags?.[v] ? ` (${TAG_LABEL[tags[v]!]})` : ''}
             </option>
           ))}
+          {designed.length > 0 && (
+            <optgroup label="Designed voices (Admin)">
+              {designed.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                  {v.tag ? ` (${TAG_LABEL[v.tag]})` : ''}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
-      <button
-        type="button"
-        className="btn btn-secondary"
-        disabled={!chosen || busy !== null}
-        onClick={() => void play()}
-      >
-        {busy === 'play' ? 'Loading…' : 'Hear the live voice'}
-      </button>
+      {isCustomVoice(chosen) ? (
+        <p className="muted small">
+          A designed voice: hear it in a conversation (there is no recorded sample yet).
+        </p>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={!chosen || busy !== null}
+          onClick={() => void play()}
+        >
+          {busy === 'play' ? 'Loading…' : 'Hear the live voice'}
+        </button>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}

@@ -11,7 +11,19 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(),
   getDocs: vi.fn(() => new Promise(() => {})),
   doc: vi.fn(),
-  getDoc: vi.fn(async () => ({ data: () => ({ liveVoiceTags: { stone: 'male' } }) })),
+  getDoc: vi.fn(async () => ({
+    data: () => ({
+      liveVoiceTags: { stone: 'male' },
+      customLiveVoices: [
+        {
+          id: 'voice_tessa1',
+          name: 'Tessa, 30s',
+          description: 'A tired adult voice in her 30s.',
+          tag: 'female',
+        },
+      ],
+    }),
+  })),
 }));
 vi.mock('../lib/api', () => ({
   api: {
@@ -301,6 +313,17 @@ describe('Briefing', () => {
     await vi.waitFor(() =>
       expect(api.setScenarioVoice).toHaveBeenCalledWith({ scenarioId: seed.id, voice: 'stone' }),
     );
+    // Designed voices (from Admin) sit in the same picker, by id; they have no recorded sample.
+    expect(await screen.findByRole('option', { name: 'Tessa, 30s (Female)' })).toBeInTheDocument();
+    fireEvent.change(pick, { target: { value: 'voice_tessa1' } });
+    await vi.waitFor(() =>
+      expect(api.setScenarioVoice).toHaveBeenCalledWith({
+        scenarioId: seed.id,
+        voice: 'voice_tessa1',
+      }),
+    );
+    expect(screen.getByText(/no recorded sample yet/)).toBeInTheDocument();
+    fireEvent.change(pick, { target: { value: 'stone' } });
     // In the same card as the standard voice and the faces, with its own sample button.
     expect(screen.getByRole('heading', { name: 'Voices and face' })).toBeInTheDocument();
     await vi.waitFor(() =>

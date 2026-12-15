@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_SCENARIOS } from '@plainspeak/shared/seed';
-import { answerSdp, buildLiveInstructions, liveVoiceOf } from './live.js';
+import {
+  answerSdp,
+  buildLiveInstructions,
+  liveRequests,
+  liveVoiceOf,
+  voiceDesignNote,
+} from './live.js';
 
 describe('GPT-Live', () => {
   it('finds the SDP answer wherever the API puts it', () => {
@@ -10,10 +16,26 @@ describe('GPT-Live', () => {
     expect(answerSdp({ id: 'x' }, '{"id":"x"}')).toBeNull();
   });
 
-  it('falls back to the default voice for unknown ones', () => {
+  it('falls back to the default voice for unknown ones; a designed voice goes through by id', () => {
     expect(liveVoiceOf('cinder')).toBe('cinder');
     expect(liveVoiceOf('alloy')).toBe('marin');
     expect(liveVoiceOf(undefined)).toBe('marin');
+    expect(liveVoiceOf('voice_abc123')).toBe('voice_abc123');
+    expect(liveVoiceOf('voice_')).toBe('marin');
+  });
+
+  it('sends a preset by name and a designed voice by id, with its description in the instructions', () => {
+    const preset = liveRequests('hi', 'cinder', 'v=0')[0]!.body as {
+      session: { audio: { output: { voice: unknown } } };
+    };
+    expect(preset.session.audio.output.voice).toBe('cinder');
+    const designed = liveRequests('hi', 'voice_abc123', 'v=0')[0]!.body as {
+      session: { audio: { output: { voice: unknown } } };
+    };
+    expect(designed.session.audio.output.voice).toEqual({ id: 'voice_abc123' });
+    expect(
+      voiceDesignNote({ id: 'voice_abc123', name: 'Tessa', description: ' A tired adult voice. ' }),
+    ).toBe('\n\nYour voice (keep this sound throughout): A tired adult voice.');
   });
 
   it('tells GPT-Live to voice our lines and always delegate, without the hidden script', () => {
