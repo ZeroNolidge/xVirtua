@@ -15,6 +15,7 @@ import {
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { getMessaging } from 'firebase-admin/messaging';
 import * as reminders from './reminders.js';
+import * as customVoices from './content/customVoices.js';
 import {
   RUBRIC_VERSION,
   CONSENT_VERSION,
@@ -360,6 +361,11 @@ export const retentionSweep = onSchedule(
     const r = await retention.retentionSweep(db(), audioStore());
     console.log('retention sweep', r);
   },
+);
+
+/** Faculty: the program's designed GPT-Live voices (ids from OpenAI's voice Playground). */
+export const setCustomLiveVoices = callable({}, (req) =>
+  customVoices.setCustomLiveVoices(db(), callerOf(req), req.data),
 );
 
 /** Residents: practice reminders on or off for this phone. */

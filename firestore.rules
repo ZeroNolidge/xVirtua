@@ -106,13 +106,16 @@ service cloud.firestore {
         && (!('at_ease' in v) || isFaceId(v.at_ease));
     }
 
+    function liveVoiceOk(x) {
+      return x in ['marin', 'cinder', 'stone', 'beacon', 'delta', 'meridian', 'tempo', 'bossa', 'quartz', 'ripple', 'vesper', 'willow', 'gleam']
+        || (x is string && x.matches('^voice_[A-Za-z0-9_-]{1,80}$'));
+    }
     function validLiveVoices(v) {
       return v is map && v.keys().hasOnly(['he', 'she', 'they'])
-        && (!('he' in v) || v.he in ['marin', 'cinder', 'stone', 'beacon', 'delta', 'meridian', 'tempo', 'bossa', 'quartz', 'ripple', 'vesper', 'willow', 'gleam'])
-        && (!('she' in v) || v.she in ['marin', 'cinder', 'stone', 'beacon', 'delta', 'meridian', 'tempo', 'bossa', 'quartz', 'ripple', 'vesper', 'willow', 'gleam'])
-        && (!('they' in v) || v.they in ['marin', 'cinder', 'stone', 'beacon', 'delta', 'meridian', 'tempo', 'bossa', 'quartz', 'ripple', 'vesper', 'willow', 'gleam']);
+        && (!('he' in v) || liveVoiceOk(v.he))
+        && (!('she' in v) || liveVoiceOk(v.she))
+        && (!('they' in v) || liveVoiceOk(v.they));
     }
-
     // ---------- invites (written by Functions) ----------
     match /invites/{email} {
       allow read: if facultyOf(resource.data.programId);
