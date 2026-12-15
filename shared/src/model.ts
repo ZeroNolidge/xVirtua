@@ -33,6 +33,24 @@ export const LIVE_VOICES = [
   'gleam',
 ] as const;
 export type LiveVoice = (typeof LIVE_VOICES)[number];
+
+/** A voice faculty designed in OpenAI's voice Playground (prompt-to-voice): "voice_…". */
+export const CUSTOM_VOICE_ID = /^voice_[A-Za-z0-9_-]{1,80}$/;
+export const isCustomVoice = (v: unknown): v is string =>
+  typeof v === 'string' && CUSTOM_VOICE_ID.test(v);
+/** A preset name or a designed voice's id. */
+export type LiveVoiceChoice = LiveVoice | string;
+
+export interface CustomLiveVoice {
+  /** OpenAI's id for the voice ("voice_…"). */
+  id: string;
+  /** What faculty call it ("Tessa, 30s, tired"). */
+  name: string;
+  /** The design prompt it was made from; repeated to GPT-Live so the delivery matches. */
+  description: string;
+  tag?: 'male' | 'female' | 'neutral';
+}
+export const MAX_CUSTOM_VOICES = 100;
 /**
  * Who writes the patient's words in GPT-Live mode. steer: GPT-Live answers at
  * once, in character, and Claude steers it with private notes between turns.
@@ -60,9 +78,11 @@ export interface Program {
   currentRubricVersion: string;
   /** Unset means standard. */
   voiceMode?: VoiceMode;
-  liveVoice?: LiveVoice;
+  liveVoice?: LiveVoiceChoice;
   /** GPT-Live voice by the patient's pronouns (falls back to liveVoice). */
-  liveVoices?: Partial<Record<VoiceGroup, LiveVoice>>;
+  liveVoices?: Partial<Record<VoiceGroup, LiveVoiceChoice>>;
+  /** Voices faculty designed in OpenAI's voice Playground, usable like the presets. */
+  customLiveVoices?: CustomLiveVoice[];
   /** Unset means steer. */
   liveBrain?: LiveBrain;
   /** Faculty's own notes on how each GPT-Live voice sounds. */
@@ -169,7 +189,7 @@ export interface ScenarioDoc {
   reasonForVisit: string;
   tags: string[];
   /** GPT-Live voice for this patient, chosen by faculty (else the pronoun default). */
-  liveVoice?: LiveVoice | null;
+  liveVoice?: LiveVoiceChoice | null;
   /** Standard (Cartesia) voice id for this patient, chosen by faculty (else a stable pick). */
   ttsVoice?: string | null;
   /** This patient's own Simli faces and room, chosen by faculty (else the built-in ones). */

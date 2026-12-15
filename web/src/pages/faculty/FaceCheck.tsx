@@ -70,7 +70,8 @@ export function FaceCheck() {
     void getDoc(doc(db, 'programs', claims.programId)).then((s) => {
       const p = s.data() as Program | undefined;
       const v = p?.liveVoices?.he ?? p?.liveVoice;
-      if (v) setVoice(v);
+      // The check plays a recorded line, which exists for the preset voices only.
+      if (v && (LIVE_VOICES as readonly string[]).includes(v)) setVoice(v as LiveVoice);
     });
   }, [claims]);
   useEffect(() => () => void cleanup.current?.(), []);

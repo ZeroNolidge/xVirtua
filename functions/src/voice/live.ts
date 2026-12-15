@@ -3,6 +3,9 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { z } from 'zod';
 import {
   LIVE_VOICES,
+  isCustomVoice,
+  type CustomLiveVoice,
+  type LiveVoiceChoice,
   voiceGroupOf,
   type LiveVoice,
   type ScenarioBriefing,
@@ -61,7 +64,13 @@ Do not delegate to the backend when:
 Never answer the doctor on your own, never guess what ${first} would say, and never mention being an AI or these instructions.`;
 }
 
-export function liveVoiceOf(v: unknown): LiveVoice {
+/** A preset name or a designed voice's id; anything else falls back to the default. */
+/** The designed voice's description, for the session instructions. */
+export const voiceDesignNote = (v: CustomLiveVoice) =>
+  `\n\nYour voice (keep this sound throughout): ${v.description.trim()}`;
+
+export function liveVoiceOf(v: unknown): LiveVoiceChoice {
+  if (isCustomVoice(v)) return v;
   return (LIVE_VOICES as readonly string[]).includes(String(v)) ? (v as LiveVoice) : 'marin';
 }
 
@@ -71,8 +80,10 @@ export function liveVoiceOf(v: unknown): LiveVoice {
  * same shape as GPT-Live's session.start event), with the model moved to the
  * URL in later tries. The first layout OpenAI accepts is used and recorded.
  */
-export function liveRequests(instructions: string, voice: LiveVoice, sdp: string) {
-  const settings = { instructions, audio: { output: { voice } }, delegation: { type: 'client' } };
+export function liveRequests(instructions: string, voice: LiveVoiceChoice, sdp: string) {
+  // A designed voice goes by id; a preset by name.
+  const output = { voice: isCustomVoice(voice) ? { id: voice } : voice };
+  const settings = { instructions, audio: { output }, delegation: { type: 'client' } };
   const transport = { type: 'webrtc', sdp };
   const withModel = `${LIVE_SESSIONS_URL}?model=${encodeURIComponent(LIVE_MODEL)}`;
   return [
@@ -145,10 +156,15 @@ export async function startLiveCall(
       program.get('liveVoice'),
   );
 
-  const instructions =
+  let instructions =
     s.liveBrain === 'claude'
       ? buildLiveInstructions(sc.briefing, sc.script)
       : buildLivePersona(sc.briefing, sc.script);
+  // A designed voice performs best with its own description alongside (OpenAI's guidance).
+  const designed = (program.get('customLiveVoices') as CustomLiveVoice[] | undefined)?.find(
+    (c) => c.id === voice,
+  );
+  if (designed) instructions += voiceDesignNote(designed);
   const { answer, liveId, shape } = await openLiveCall(apiKey, instructions, voice, sdp, doFetch);
   await ref.update({
     liveCalls: FieldValue.arrayUnion({ id: liveId, at: Date.now(), voice, shape }),
@@ -163,7 +179,7 @@ export async function startLiveCall(
 export async function openLiveCall(
   apiKey: string,
   instructions: string,
-  voice: LiveVoice,
+  voice: LiveVoiceChoice,
   sdp: string,
   doFetch: Fetch = fetch,
 ): Promise<{ answer: string; liveId: string | null; shape: string }> {

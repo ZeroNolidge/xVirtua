@@ -2,8 +2,9 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { z } from 'zod';
 import {
+  CUSTOM_VOICE_ID,
   LIVE_VOICES,
-  type LiveVoice,
+  type LiveVoiceChoice,
   type ScenarioStatus,
   type ScenarioAvatar,
 } from '@plainspeak/shared';
@@ -37,8 +38,8 @@ export async function setScenarioStatus(
 
 const voiceInput = z.object({
   scenarioId: z.string().regex(/^[a-z0-9-]{1,80}$/),
-  /** null: use the program's default voice for the patient's pronouns. */
-  voice: z.enum(LIVE_VOICES).nullable(),
+  /** null: use the program's default voice for the patient's pronouns. A preset, or a designed voice's id. */
+  voice: z.enum(LIVE_VOICES).or(z.string().regex(CUSTOM_VOICE_ID)).nullable(),
 });
 
 const FACE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -103,7 +104,7 @@ export async function setScenarioVoice(
   db: Firestore,
   caller: Caller | null,
   data: unknown,
-): Promise<{ scenarioId: string; voice: LiveVoice | null }> {
+): Promise<{ scenarioId: string; voice: LiveVoiceChoice | null }> {
   const fac = requireFaculty(caller);
   const { scenarioId, voice } = parse(voiceInput, data);
   const ref = db.doc(`scenarios/${scenarioId}`);

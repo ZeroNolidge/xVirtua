@@ -1,6 +1,6 @@
 import type { ScenarioAvatar } from '@plainspeak/shared';
 import { httpsCallable } from 'firebase/functions';
-import type { LiveVoice, Role, ScenarioStatus } from '@plainspeak/shared';
+import type { CustomLiveVoice, LiveVoiceChoice, Role, ScenarioStatus } from '@plainspeak/shared';
 import { functions } from './firebase';
 
 type ClaimResult = { status: 'ok'; role: Role; programId: string } | { status: 'not_invited' };
@@ -37,9 +37,13 @@ export const api = {
     'setReminders',
   ),
   setScenarioVoice: httpsCallable<
-    { scenarioId: string; voice: LiveVoice | null },
-    { scenarioId: string; voice: LiveVoice | null }
+    { scenarioId: string; voice: LiveVoiceChoice | null },
+    { scenarioId: string; voice: LiveVoiceChoice | null }
   >(functions, 'setScenarioVoice'),
+  setCustomLiveVoices: httpsCallable<{ voices: CustomLiveVoice[] }, { voices: CustomLiveVoice[] }>(
+    functions,
+    'setCustomLiveVoices',
+  ),
 };
 
 /** Friendly text for Firebase errors. Never shows raw codes to users. */

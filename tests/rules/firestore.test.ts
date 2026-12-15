@@ -118,6 +118,9 @@ describe('programs', () => {
     await assertFails(updateDoc(ref, { patientModel: 'gpt-x' }));
     await assertFails(updateDoc(ref, { scoringWeights: { jargon: 1 } }));
     await assertFails(updateDoc(ref, { currentRubricVersion: 'hacked' }));
+    // GPT-Live voices by pronoun: a preset name or a designed voice's id.
+    await assertSucceeds(updateDoc(ref, { liveVoices: { she: 'voice_abc123' } }));
+    await assertFails(updateDoc(ref, { liveVoices: { she: 'alloy' } }));
     // Practice reminders: whole days, off (0) up to two months.
     await assertSucceeds(updateDoc(ref, { reminders: { afterDays: 7, repeatDays: 7 } }));
     await assertSucceeds(updateDoc(ref, { reminders: { afterDays: 0, repeatDays: 7 } }));
