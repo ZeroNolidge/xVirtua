@@ -28,9 +28,10 @@ export function SoundQuiet({
       {open && (
         <div className="notice sound-quiet" role="status">
           <p>
-            If {first}’s voice is faint, the phone is playing it through the earpiece: that happens
-            after a car or headset was on Bluetooth. Reloading fixes the sound, and your
-            conversation picks up where you left off.
+            First try the volume keys now: a conversation uses the phone’s call volume, which is
+            separate from the media volume. If {first}’s voice is still faint, the phone is playing
+            it through the earpiece: that happens after a car or headset was on Bluetooth. Reloading
+            fixes the sound, and your conversation picks up where you left off.
           </p>
           <div className="session-buttons">
             <button
