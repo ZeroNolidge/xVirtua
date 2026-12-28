@@ -459,7 +459,7 @@ describe('GPT-Live test mode', () => {
     expect(calls[0]!.url).toBe('https://api.openai.com/v1/live/sessions');
     expect(calls[0]!.body).toMatchObject({
       session: {
-        model: 'gpt-live-1',
+        model: 'gpt-live-1.1',
         delegation: { type: 'client' },
         audio: { output: { voice: 'cinder' } },
       },
@@ -696,7 +696,7 @@ describe('GPT-Live request layout', () => {
       doFetch,
     );
     expect(r.sdp).toBe('v=0 ok');
-    expect(urls[1]).toContain('?model=gpt-live-1');
+    expect(urls[1]).toContain('?model=gpt-live-1.1');
     expect((await db.doc(`sessions/${sessionId}`).get()).get('liveCalls')[0].shape).toBe(
       'flat+query',
     );
