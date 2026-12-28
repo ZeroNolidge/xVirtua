@@ -34,6 +34,9 @@ describe('SoundChoice', () => {
     const onBlocked = vi.fn();
     render(<SoundChoice first="Ray" onBlocked={onBlocked} />);
     expect(await screen.findByText(/Still connected to the headset/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/call volume, which is separate from the media volume/),
+    ).toBeInTheDocument();
     expect(onBlocked).toHaveBeenLastCalledWith(true);
     headset = false;
     await act(async () => {
