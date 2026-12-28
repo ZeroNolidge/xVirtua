@@ -60,6 +60,7 @@ import { AvatarStage } from '../components/AvatarStage';
 import { GettingReady } from '../components/GettingReady';
 import { SoundChoice } from '../components/SoundChoice';
 import { SoundQuiet } from '../components/SoundQuiet';
+import { VolumeBoost } from '../components/VolumeBoost';
 import { openMic } from '../lib/micChoice';
 import { useCallGuard, type PauseReason } from '../lib/useCallGuard';
 
@@ -1224,6 +1225,7 @@ export function Conversation({
               </button>
             )}
             {!typed && <CaptionsToggle on={captions} onToggle={toggleCaptions} />}
+            {!typed && <VolumeBoost first={first} />}
             {!typed && <SoundQuiet sessionId={sessionId} first={first} />}
             {!typed && (
               <button
