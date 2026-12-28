@@ -1245,6 +1245,14 @@ body.appcheck-debug .sheet-backdrop {
 .bluetooth-note .check {
   margin-top: 6px;
 }
+.sound-choice {
+  border: 0;
+  padding: 0;
+}
+.sound-choice legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
 
 .card.accuracy {
   border-left: 4px solid var(--accent);
