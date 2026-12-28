@@ -255,7 +255,7 @@ describe('conversation screen', () => {
     }
   });
 
-  it('with a Bluetooth headset: explains the sound, and offers to talk into the phone', async () => {
+  it('with a Bluetooth headset: asks where the sound should go; Start waits for the speaker, the headset choice offers the phone mic', async () => {
     localStorage.clear();
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
@@ -269,9 +269,13 @@ describe('conversation screen', () => {
     });
     try {
       const { unmount } = renderSession();
-      expect(
-        await screen.findByText(/Bluetooth headset: its microphone can make Ray’s voice/),
-      ).toBeInTheDocument();
+      expect(await screen.findByText(/Where should Ray’s voice go/)).toBeInTheDocument();
+      // Speaker is the default: Start waits until the headset is disconnected.
+      await vi.waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Start talking' })).toBeDisabled(),
+      );
+      fireEvent.click(screen.getByRole('radio', { name: /Bluetooth headset/ }));
+      expect(screen.getByRole('button', { name: 'Start talking' })).toBeEnabled();
       const box = screen.getByRole('checkbox', { name: /Talk into the phone instead/ });
       fireEvent.click(box);
       expect(localStorage.getItem('ps.phoneMic')).toBe('1');
