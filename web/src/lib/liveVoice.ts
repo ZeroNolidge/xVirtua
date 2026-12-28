@@ -254,20 +254,17 @@ export class LiveVoiceCall {
   private quiet = new Set<string>();
 
   /**
-   * GPT-Live only starts talking once it has received some input audio, so
-   * after the opening line we send half a second of silence to get it going.
+   * Asks GPT-Live to answer now: after the opening line (so it says it without
+   * waiting for the resident), and when it is still waiting after a one-word
+   * reply like "Exactly". `response.create` is one of the event types the
+   * service accepts (it rejected the silent-audio nudge this replaced, which
+   * is why those stalls were never cured).
    */
   nudge() {
     const id = `ps_nudge_${++this.seq}`;
     this.quiet.add(id);
     if (this.dc?.readyState !== 'open') return false;
-    this.dc.send(
-      JSON.stringify({
-        event_id: id,
-        type: 'session.input_audio.append',
-        audio: btoa(String.fromCharCode(...new Uint8Array(24_000))),
-      }),
-    );
+    this.dc.send(JSON.stringify({ event_id: id, type: 'response.create' }));
     return true;
   }
 
