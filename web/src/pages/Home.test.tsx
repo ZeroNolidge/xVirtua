@@ -17,7 +17,14 @@ vi.mock('./Progress', () => ({
   useHistory: () =>
     lastPracticeDaysAgo === null
       ? []
-      : [{ id: 'a', startedAt: { toMillis: () => Date.now() - lastPracticeDaysAgo! * 864e5 } }],
+      : // An hour past the whole number of days, so the floor never lands a day short
+        // (the page reads its clock a few milliseconds before this runs).
+        [
+          {
+            id: 'a',
+            startedAt: { toMillis: () => Date.now() - lastPracticeDaysAgo! * 864e5 - 3600e3 },
+          },
+        ],
 }));
 vi.mock('../lib/program', () => ({
   useReminderSettings: () => ({ afterDays: 7, repeatDays: 7 }),
