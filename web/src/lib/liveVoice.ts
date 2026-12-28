@@ -1,3 +1,4 @@
+import { boostPlayer } from './loudness';
 import type { Delivery } from '@plainspeak/shared';
 
 /**
@@ -126,6 +127,8 @@ export class LiveVoiceCall {
       const stream = e.streams[0] ?? new MediaStream([e.track]);
       this.audioEl.srcObject = stream;
       void this.audioEl.play().catch(() => undefined);
+      // Louder than the phone's call volume allows (the resident's ×1/×2/×3).
+      boostPlayer(this.audioEl);
       if (remoteWatched) return;
       remoteWatched = true;
       this.watchLevel(stream, 6, (loud) => {
