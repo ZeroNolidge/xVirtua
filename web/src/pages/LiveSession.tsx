@@ -26,7 +26,7 @@ import { useBodyLanguage } from '../lib/useBodyLanguage';
 import { AvatarStage } from '../components/AvatarStage';
 import { SoundQuiet } from '../components/SoundQuiet';
 import { GettingReady } from '../components/GettingReady';
-import { BluetoothNote } from '../components/BluetoothNote';
+import { SoundChoice } from '../components/SoundChoice';
 import { bluetoothMicPresent, openMic } from '../lib/micChoice';
 import { Transcript, type Bubble } from './Session';
 import { nonverbalLine } from '../lib/voiceRenderer';
@@ -135,6 +135,8 @@ export function LiveConversation({
   const [slowStart, setSlowStart] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The resident chose the phone speaker but a Bluetooth headset is still connected. */
+  const [soundBlocked, setSoundBlocked] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [pauseReason, setPauseReason] = useState<PauseReason>('hidden');
@@ -1027,10 +1029,10 @@ export function LiveConversation({
                 We’ll record this practice so you can review it and get feedback (kept up to 3
                 years).
               </p>
-              <BluetoothNote first={first} />
+              <SoundChoice first={first} onBlocked={setSoundBlocked} />
             </>
           )}
-          <button className="btn" onClick={() => void begin()}>
+          <button className="btn" disabled={soundBlocked} onClick={() => void begin()}>
             {resumeFrom
               ? 'Continue the conversation'
               : noMic

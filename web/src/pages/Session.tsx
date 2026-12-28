@@ -58,7 +58,7 @@ import { FACE_WAIT_MS, useAvatar } from '../lib/useAvatar';
 import { useBodyLanguage } from '../lib/useBodyLanguage';
 import { AvatarStage } from '../components/AvatarStage';
 import { GettingReady } from '../components/GettingReady';
-import { BluetoothNote } from '../components/BluetoothNote';
+import { SoundChoice } from '../components/SoundChoice';
 import { SoundQuiet } from '../components/SoundQuiet';
 import { openMic } from '../lib/micChoice';
 import { useCallGuard, type PauseReason } from '../lib/useCallGuard';
@@ -305,6 +305,8 @@ export function Conversation({
   const [typed, setTyped] = useState(false);
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState<string | null>(initialNotice ?? null);
+  /** The resident chose the phone speaker but a Bluetooth headset is still connected. */
+  const [soundBlocked, setSoundBlocked] = useState(false);
   /** We already know there's no mic (none here, refused before, or live voice found none). */
   const [noMic, setNoMic] = useNoMic(initialNotice === NO_MIC_NOTICE);
   const [lookupOpen, setLookupOpen] = useState(false);
@@ -1132,8 +1134,8 @@ export function Conversation({
               ? 'We’ll save this conversation so you can review it and get feedback (kept up to 3 years).'
               : 'We’ll record this practice so you can review it and get feedback (kept up to 3 years).'}
           </p>
-          {!noMic && <BluetoothNote first={first} />}
-          <button className="btn" onClick={() => void begin()}>
+          {!noMic && <SoundChoice first={first} onBlocked={setSoundBlocked} />}
+          <button className="btn" disabled={soundBlocked} onClick={() => void begin()}>
             {resumeFrom
               ? 'Continue the conversation'
               : noMic
