@@ -30,6 +30,7 @@ export function setPatientGain(g: GainLevel) {
   } catch {
     /* the choice just doesn't carry over */
   }
+  if (g > 1 || booster) attachAll();
   booster?.setGain(g);
   listeners.forEach((fn) => fn(g));
 }
@@ -97,12 +98,10 @@ export class Booster {
 }
 
 let booster: Booster | null = null;
+/** Players that take the boost once the resident asks for it. */
+const players = new Set<HTMLMediaElement>();
 
-/**
- * Routes a player through the shared gain. Call from a user tap or after one
- * (the audio context starts then). Returns false when Web Audio isn't there.
- */
-export function boostPlayer(el: HTMLMediaElement): boolean {
+function attachAll(): boolean {
   if (!booster) {
     try {
       if (typeof AudioContext === 'undefined') return false;
@@ -111,10 +110,27 @@ export function boostPlayer(el: HTMLMediaElement): boolean {
       return false;
     }
   }
-  return booster.attach(el);
+  let ok = true;
+  players.forEach((el) => {
+    if (!booster!.attach(el)) ok = false;
+  });
+  return ok;
+}
+
+/**
+ * Registers a patient player for the boost. At ×1 the player's sound path is
+ * left exactly as it is (no audio graph in the way); the tap is made only once
+ * the resident picks ×2 or ×3, inside that tap. Returns false when Web Audio
+ * isn't there.
+ */
+export function boostPlayer(el: HTMLMediaElement): boolean {
+  players.add(el);
+  if (patientGain() === 1 && !booster) return typeof AudioContext !== 'undefined';
+  return attachAll();
 }
 
 /** Tests only. */
 export function _setBooster(b: Booster | null) {
   booster = b;
+  players.clear();
 }
