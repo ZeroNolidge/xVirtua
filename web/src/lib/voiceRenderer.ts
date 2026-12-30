@@ -1,4 +1,3 @@
-import { boostPlayer } from './loudness';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // A tiny silent MP3, played on the first tap to unlock audio on iOS.
 const SILENCE =
@@ -128,8 +127,6 @@ export class VoiceRenderer {
     // Must be called from a user tap (iOS audio unlock).
     this.audio.src = SILENCE;
     await this.audio.play().catch(() => undefined);
-    // Louder than the phone's call volume allows (the resident's ×1/×2/×3).
-    boostPlayer(this.audio);
   }
 
   /** Plays one clip, or waits long enough to read `text` if there's no audio. */
