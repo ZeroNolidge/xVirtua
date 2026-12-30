@@ -8,6 +8,7 @@ import {
   VIDEO_CHARACTERS,
   type CustomLiveVoice,
   type PatientModel,
+  type SpeechEagerness,
   type Program,
   type VoiceGroup,
   type VoiceMode,
@@ -172,6 +173,17 @@ export function Settings() {
           added by the developer as a GitHub secret, never here.
         </p>
       </fieldset>
+      <label className="field">
+        <span>How quickly the patient starts replying in a pause (live voice)</span>
+        <select
+          value={program.speechEagerness ?? 'medium'}
+          onChange={(e) => void save({ speechEagerness: e.target.value as SpeechEagerness })}
+        >
+          <option value="low">Patient: waits longer, so residents can think mid-sentence</option>
+          <option value="medium">Balanced (the default)</option>
+          <option value="high">Quick: answers sooner, even after a short reply like “Okay”</option>
+        </select>
+      </label>
       <fieldset className="field">
         <legend>GPT-Live voices (each patient gets the one for their pronouns)</legend>
         {VOICE_GROUPS.map(([group, label]) => (

@@ -118,6 +118,8 @@ describe('programs', () => {
     await assertFails(updateDoc(ref, { patientModel: 'gpt-x' }));
     await assertFails(updateDoc(ref, { scoringWeights: { jargon: 1 } }));
     await assertFails(updateDoc(ref, { currentRubricVersion: 'hacked' }));
+    await assertSucceeds(updateDoc(ref, { speechEagerness: 'high' }));
+    await assertFails(updateDoc(ref, { speechEagerness: 'fast' }));
     // GPT-Live voices by pronoun: a preset name or a designed voice's id.
     await assertSucceeds(updateDoc(ref, { liveVoices: { she: 'voice_abc123' } }));
     await assertFails(updateDoc(ref, { liveVoices: { she: 'alloy' } }));
