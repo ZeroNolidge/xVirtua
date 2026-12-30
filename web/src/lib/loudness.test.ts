@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Booster, _setBooster, nextGain, patientGain, setPatientGain, type BoostContext } from './loudness';
+import {
+  Booster,
+  _setBooster,
+  boostPlayer,
+  nextGain,
+  patientGain,
+  setPatientGain,
+  type BoostContext,
+} from './loudness';
 
 function fakeContext() {
   const gainNode = { gain: { value: 1 }, connect: vi.fn(() => limiter) };
@@ -56,5 +64,28 @@ describe('patient volume boost', () => {
     expect(ctx.resume).toHaveBeenCalled();
     setPatientGain(3);
     expect(gainNode.gain.value).toBe(3);
+  });
+
+  it('at ×1 a registered player is left alone; the tap is made when ×2 is chosen', () => {
+    const { ctx, sources } = fakeContext();
+    vi.stubGlobal(
+      'AudioContext',
+      function FakeAudioContext() {
+        return ctx;
+      },
+    );
+    try {
+      const el = document.createElement('audio');
+      expect(boostPlayer(el)).toBe(true);
+      expect(sources).toHaveLength(0);
+      setPatientGain(2);
+      expect(sources).toEqual([el]);
+      // A player that arrives later, with ×2 already chosen, is tapped at once.
+      const later = document.createElement('audio');
+      boostPlayer(later);
+      expect(sources).toEqual([el, later]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
