@@ -60,6 +60,8 @@ import { AvatarStage } from '../components/AvatarStage';
 import { GettingReady } from '../components/GettingReady';
 import { SoundChoice } from '../components/SoundChoice';
 import { SoundQuiet } from '../components/SoundQuiet';
+import { VolumeBoost } from '../components/VolumeBoost';
+import { boostPlayer } from '../lib/loudness';
 import { openMic } from '../lib/micChoice';
 import { useCallGuard, type PauseReason } from '../lib/useCallGuard';
 
@@ -908,6 +910,9 @@ export function Conversation({
     setNotice(null);
     renderer.current = new VoiceRenderer();
     await renderer.current.mount(); // inside the tap: unlocks audio on iOS
+    // Louder than the phone's call volume allows (×1/×2/×3). Not when a face may take this
+    // player's sound (a player can be tapped only once): the face's own player is boosted.
+    if (!faceEnabled) boostPlayer(renderer.current.element);
     t0.current = performance.now();
 
     // No mic (known already, or refused now): straight to typing, on this same tap.
@@ -1224,6 +1229,7 @@ export function Conversation({
               </button>
             )}
             {!typed && <CaptionsToggle on={captions} onToggle={toggleCaptions} />}
+            {!typed && <VolumeBoost first={first} />}
             {!typed && <SoundQuiet sessionId={sessionId} first={first} />}
             {!typed && (
               <button

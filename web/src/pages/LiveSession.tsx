@@ -25,6 +25,7 @@ import { FACE_WAIT_MS, useAvatar } from '../lib/useAvatar';
 import { useBodyLanguage } from '../lib/useBodyLanguage';
 import { AvatarStage } from '../components/AvatarStage';
 import { SoundQuiet } from '../components/SoundQuiet';
+import { VolumeBoost } from '../components/VolumeBoost';
 import { GettingReady } from '../components/GettingReady';
 import { SoundChoice } from '../components/SoundChoice';
 import { bluetoothMicPresent, openMic } from '../lib/micChoice';
@@ -1088,6 +1089,7 @@ export function LiveConversation({
               Plain words
             </button>
             <CaptionsToggle on={captions} onToggle={toggleCaptions} />
+            <VolumeBoost first={first} />
             <SoundQuiet sessionId={sessionId} first={first} />
             <button
               className="btn btn-text btn-inline"

@@ -1,3 +1,4 @@
+import { boostPlayer } from './loudness';
 import type { SimliClient } from 'simli-client';
 import { AvatarQuality, type AvatarQualitySummary } from './avatarQuality';
 
@@ -106,6 +107,7 @@ export class PatientAvatar {
         return false;
       }
       this.audio.muted = false;
+      boostPlayer(this.audio);
       this.setReady(true);
       this.quality.attach(this.video, this.audio);
       return true;
@@ -256,6 +258,7 @@ export class PatientAvatar {
     this.audio = spare.audio;
     this.audio.muted = muted;
     this.audio.volume = 1;
+    boostPlayer(this.audio);
     this.client = next;
     this.video.style.opacity = '';
     this.spare.video.style.opacity = '0';
