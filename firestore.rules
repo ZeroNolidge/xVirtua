@@ -45,7 +45,7 @@ service cloud.firestore {
       allow update: if facultyOf(pid)
         && onlyChanges(['name', 'timezone', 'audioRetentionMonths',
                         'transcriptRetentionMonths', 'scoringWeights', 'patientModel',
-                        'voiceMode', 'liveVoice', 'liveVoices', 'liveBrain',
+                        'voiceMode', 'liveVoice', 'liveVoices', 'liveBrain', 'speechEagerness',
                         'liveVoiceTags', 'captionsDefault', 'avatarOn', 'avatarFaces',
                         'avatarMoodFaces', 'reminders'])
         && (!('reminders' in request.resource.data)
@@ -77,6 +77,8 @@ service cloud.firestore {
                 && request.resource.data.liveVoiceTags.keys().hasOnly(['marin', 'cinder', 'stone', 'beacon', 'delta', 'meridian', 'tempo', 'bossa', 'quartz', 'ripple', 'vesper', 'willow', 'gleam'])))
         && (!('liveBrain' in request.resource.data)
             || request.resource.data.liveBrain in ['steer', 'claude'])
+        && (!('speechEagerness' in request.resource.data)
+            || request.resource.data.speechEagerness in ['low', 'medium', 'high'])
         && (!('avatarOn' in request.resource.data)
             || request.resource.data.avatarOn is bool)
         && (!('avatarFaces' in request.resource.data)
