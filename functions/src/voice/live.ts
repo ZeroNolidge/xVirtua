@@ -3,7 +3,9 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { z } from 'zod';
 import {
   LIVE_VOICES,
+  SPEECH_EAGERNESS,
   isCustomVoice,
+  type SpeechEagerness,
   type CustomLiveVoice,
   type LiveVoiceChoice,
   voiceGroupOf,
@@ -32,7 +34,7 @@ import { buildLivePersona } from '../patient/prompt.js';
  * case the request shape turns out to differ.
  */
 // GPT-Live 1.1 (confirmed on OpenAI's HIPAA endpoint list for the xScribe.ai org, Dec 2026).
-export const LIVE_MODEL = process.env.LIVE_VOICE_MODEL ?? 'gpt-live-1.1';
+export const LIVE_MODEL = process.env.LIVE_VOICE_MODEL ?? 'gpt-live-1.2';
 export const LIVE_SESSIONS_URL = 'https://api.openai.com/v1/live/sessions';
 
 /** GPT-Live's own prompt: how to sound and when to ask us. The words come from Claude. */
@@ -80,10 +82,21 @@ export function liveVoiceOf(v: unknown): LiveVoiceChoice {
  * same shape as GPT-Live's session.start event), with the model moved to the
  * URL in later tries. The first layout OpenAI accepts is used and recorded.
  */
-export function liveRequests(instructions: string, voice: LiveVoiceChoice, sdp: string) {
+export function liveRequests(
+  instructions: string,
+  voice: LiveVoiceChoice,
+  sdp: string,
+  eagerness?: SpeechEagerness,
+) {
   // A designed voice goes by id; a preset by name.
   const output = { voice: isCustomVoice(voice) ? { id: voice } : voice };
-  const settings = { instructions, audio: { output }, delegation: { type: 'client' } };
+  const settings = {
+    instructions,
+    audio: { output },
+    delegation: { type: 'client' },
+    // How readily the patient starts replying in a pause (the service's default is medium).
+    ...(eagerness && eagerness !== 'medium' ? { speech_eagerness: eagerness } : {}),
+  };
   const transport = { type: 'webrtc', sdp };
   const withModel = `${LIVE_SESSIONS_URL}?model=${encodeURIComponent(LIVE_MODEL)}`;
   return [
@@ -165,7 +178,15 @@ export async function startLiveCall(
     (c) => c.id === voice,
   );
   if (designed) instructions += voiceDesignNote(designed);
-  const { answer, liveId, shape } = await openLiveCall(apiKey, instructions, voice, sdp, doFetch);
+  const eagerness = program.get('speechEagerness') as SpeechEagerness | undefined;
+  const { answer, liveId, shape } = await openLiveCall(
+    apiKey,
+    instructions,
+    voice,
+    sdp,
+    doFetch,
+    (SPEECH_EAGERNESS as readonly string[]).includes(String(eagerness)) ? eagerness : undefined,
+  );
   await ref.update({
     liveCalls: FieldValue.arrayUnion({ id: liveId, at: Date.now(), voice, shape }),
   });
@@ -182,12 +203,13 @@ export async function openLiveCall(
   voice: LiveVoiceChoice,
   sdp: string,
   doFetch: Fetch = fetch,
+  eagerness?: SpeechEagerness,
 ): Promise<{ answer: string; liveId: string | null; shape: string }> {
   const tries: { shape: string; status: number; detail: string }[] = [];
   let res: Response | null = null;
   let raw = '';
   let shape = '';
-  for (const r of liveRequests(instructions, voice, sdp)) {
+  for (const r of liveRequests(instructions, voice, sdp, eagerness)) {
     res = await doFetch(r.url, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },

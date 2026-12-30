@@ -34,6 +34,10 @@ export const LIVE_VOICES = [
 ] as const;
 export type LiveVoice = (typeof LIVE_VOICES)[number];
 
+/** GPT-Live's reply timing in a pause: low gives the resident more time, high answers sooner. */
+export const SPEECH_EAGERNESS = ['low', 'medium', 'high'] as const;
+export type SpeechEagerness = (typeof SPEECH_EAGERNESS)[number];
+
 /** A voice faculty designed in OpenAI's voice Playground (prompt-to-voice): "voice_…". */
 export const CUSTOM_VOICE_ID = /^voice_[A-Za-z0-9_-]{1,80}$/;
 export const isCustomVoice = (v: unknown): v is string =>
@@ -85,6 +89,8 @@ export interface Program {
   customLiveVoices?: CustomLiveVoice[];
   /** Unset means steer. */
   liveBrain?: LiveBrain;
+  /** How readily the patient starts replying in a pause (GPT-Live 1.2+). Unset: medium. */
+  speechEagerness?: SpeechEagerness;
   /** Faculty's own notes on how each GPT-Live voice sounds. */
   liveVoiceTags?: Partial<Record<LiveVoice, 'male' | 'female' | 'neutral'>>;
   /** Captions (the live transcript) on by default during conversations. Unset: off. */

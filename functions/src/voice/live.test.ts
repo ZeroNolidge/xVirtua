@@ -24,6 +24,15 @@ describe('GPT-Live', () => {
     expect(liveVoiceOf('voice_')).toBe('marin');
   });
 
+  it('passes the program’s reply timing through, and leaves the service’s default alone', () => {
+    const body = (e?: 'low' | 'medium' | 'high') =>
+      liveRequests('hi', 'cinder', 'v=0', e)[0]!.body as { session: Record<string, unknown> };
+    expect(body().session.speech_eagerness).toBeUndefined();
+    expect(body('medium').session.speech_eagerness).toBeUndefined();
+    expect(body('high').session.speech_eagerness).toBe('high');
+    expect(body('low').session.speech_eagerness).toBe('low');
+  });
+
   it('sends a preset by name and a designed voice by id, with its description in the instructions', () => {
     const preset = liveRequests('hi', 'cinder', 'v=0')[0]!.body as {
       session: { audio: { output: { voice: unknown } } };
