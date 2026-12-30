@@ -72,6 +72,12 @@ export function SoundChoice({
           {android ? ' on Android' : ''}: narrower, sometimes choppy.
         </span>
       </label>
+      {choice === 'speaker' && android && (
+        <p className="small muted">
+          Once {first} starts talking, press volume up if it’s quiet: a conversation uses the
+          phone’s call volume, which is separate from the media volume.
+        </p>
+      )}
       {choice === 'speaker' && (
         <p className="small muted" role="status">
           {anyway ? (
