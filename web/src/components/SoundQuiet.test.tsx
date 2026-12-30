@@ -13,7 +13,10 @@ describe('SoundQuiet', () => {
     const open = vi.spyOn(freshPage, 'open').mockImplementation(() => undefined);
     render(<SoundQuiet sessionId="s1" first="Ray" />);
     fireEvent.click(screen.getByRole('button', { name: 'Sound quiet?' }));
-    expect(screen.getByText(/Ray’s voice is faint/)).toBeInTheDocument();
+    expect(screen.getByText(/Ray’s voice is still faint/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/call volume, which is separate from the media volume/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/car or headset was on Bluetooth/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reload and continue' }));
     expect(open).toHaveBeenCalledWith('/session/s1');
