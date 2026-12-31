@@ -17,11 +17,13 @@ function call() {
 }
 
 describe('the nudge', () => {
-  it('asks GPT-Live for a response now, with an event type the service accepts', () => {
+  it('appends an instruction to speak now (the steer the service takes in client delegation)', () => {
     const { c, dc } = call();
     expect(c.nudge()).toBe(true);
     const sent = JSON.parse(dc.send.mock.calls[0]![0] as string);
-    expect(sent.type).toBe('response.create');
+    expect(sent.type).toBe('session.instructions.append');
+    expect(sent.delegation_id).toBeNull();
+    expect(sent.content).toMatch(/Speak now/);
     expect(sent.event_id).toMatch(/^ps_nudge_/);
   });
 

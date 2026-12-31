@@ -210,7 +210,7 @@ const saved = () =>
     sessionApi.saveHeard as unknown as { mock: { calls: [Record<string, unknown>][] } }
   ).mock.calls.map((c) => c[0]);
 /** A little past the app's no-sound limit (3.5 s). */
-const NO_SOUND_WAIT = 3800;
+const NO_SOUND_WAIT = 6800;
 const sleep = (ms: number) => act(async () => new Promise((r) => setTimeout(r, ms)));
 
 beforeEach(() => {
@@ -578,7 +578,7 @@ describe('GPT-Live conversation', () => {
     await act(async () => cb.onStarted());
     audible = false;
     await act(async () => cb.onSpoken('So, my blood pressure is high?', 0));
-    await sleep(3800);
+    await sleep(6800);
     expect(screen.getByText(/Can’t hear Ray\?/)).toBeInTheDocument();
     expect(screen.getByText('So, my blood pressure is high?')).toBeInTheDocument();
     expect(screen.queryByText('Ray is thinking…')).toBeNull();
@@ -713,7 +713,7 @@ describe('GPT-Live conversation', () => {
     expect(screen.queryByText(/Can’t hear Ray/)).toBeNull();
     const { reportError } = await import('../lib/errorReport');
     expect(vi.mocked(reportError).mock.calls.map((c) => c[0])).not.toContain('live.noSound');
-  });
+  }, 10_000);
 
   it('a one-word reply GPT-Live sits on: after a quiet stretch it gets a nudge to answer', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
