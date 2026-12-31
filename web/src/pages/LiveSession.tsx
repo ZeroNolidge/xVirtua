@@ -96,7 +96,8 @@ const MAX_MUTE_MS = 15_000;
 /** No transcript of the patient's speech this long after his line went out: show the line itself. */
 const NO_TRANSCRIPT_MS = 4000;
 /** His words are arriving but no sound has played for this long: warn. */
-const NO_SOUND_MS = 3500;
+// Long enough that a late reply (the voice has arrived 4 s after its words) isn't called silence.
+const NO_SOUND_MS = 6500;
 
 export interface LiveConversationProps {
   sessionId: string;

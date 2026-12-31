@@ -37,6 +37,10 @@ interface LiveEvent {
 /** GPT-Live's "the listener cut in here" event, once confirmed in its docs. */
 export const TRUNCATE_EVENT: string | null = null;
 
+/** What the nudge tells the patient (the service injects it as an instruction). */
+export const NUDGE_INSTRUCTION =
+  'The person you are talking to is waiting for you. Speak now, in character: pick up where you left off, or answer what was last said, in a sentence or two.';
+
 export class LiveVoiceCall {
   private pc: RTCPeerConnection | null = null;
   private dc: RTCDataChannel | null = null;
@@ -257,17 +261,24 @@ export class LiveVoiceCall {
   private quiet = new Set<string>();
 
   /**
-   * Asks GPT-Live to answer now: after the opening line (so it says it without
+   * Asks GPT-Live to speak now: after the opening line (so it says it without
    * waiting for the resident), and when it is still waiting after a one-word
-   * reply like "Exactly". `response.create` is one of the event types the
-   * service accepts (it rejected the silent-audio nudge this replaced, which
-   * is why those stalls were never cured).
+   * reply like "Exactly". An appended instruction is the one steer the service
+   * takes in the app's delegation mode (`response.create` needs the other
+   * mode: "requires a session with Responses delegation").
    */
   nudge() {
     const id = `ps_nudge_${++this.seq}`;
     this.quiet.add(id);
     if (this.dc?.readyState !== 'open') return false;
-    this.dc.send(JSON.stringify({ event_id: id, type: 'response.create' }));
+    this.dc.send(
+      JSON.stringify({
+        event_id: id,
+        type: 'session.instructions.append',
+        delegation_id: null,
+        content: NUDGE_INSTRUCTION,
+      }),
+    );
     return true;
   }
 
